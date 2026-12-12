@@ -67,3 +67,7 @@ Claude can log progress for you. Add something like this to `~/.claude/CLAUDE.md
 The limits gauge shows the last saved reading, because the Claude desktop app gives plan limits only to a Claude session. In the app, ask Claude to run `get_usage` and pass its `windows` list on:
 
     python3 log_limits.py '[{"label": "5-hour limit", "percentUsed": 1, "resetsAt": "2026-01-05T15:00:00Z"}]'
+
+## License
+
+MIT. See `LICENSE`.
