@@ -1,0 +1,7 @@
+# Your data and settings stay on this computer
+*.json
+!*.example.json
+.todo-*
+
+__pycache__/
+.DS_Store

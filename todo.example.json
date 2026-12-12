@@ -1,0 +1,13 @@
+{
+  "projects": [
+    {"id": "website", "name": "Website refresh", "workspace": "Work", "status": "active", "note": "Sample project. Edit or delete it.",
+     "steps": [{"id": "w1", "text": "Agree on the page list", "done": true}, {"id": "w2", "text": "Draft the home page", "done": false}, {"id": "w3", "text": "Check it on a phone", "done": false}],
+     "estimates": [{"at": "2026-01-05 10:00", "percent": 35}]},
+    {"id": "garden", "name": "Garden plan", "workspace": "Personal", "status": "waiting", "note": "Waiting on a quote.",
+     "steps": [{"id": "g1", "text": "Measure the beds", "done": true}, {"id": "g2", "text": "Choose the plants", "done": false}],
+     "estimates": [{"at": "2026-01-05 10:00", "percent": 20}]},
+    {"id": "backup", "name": "Backup server", "workspace": "Lab", "status": "active", "note": "",
+     "steps": [{"id": "b1", "text": "Install the drives", "done": true}, {"id": "b2", "text": "Schedule the nightly job", "done": true}, {"id": "b3", "text": "Test a restore", "done": false}],
+     "estimates": [{"at": "2026-01-05 10:00", "percent": 70}]}
+  ]
+}

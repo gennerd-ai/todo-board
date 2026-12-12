@@ -1,0 +1,7 @@
+{
+  "workspaces": [
+    {"name": "Work", "folder": "~/Projects/Work"},
+    {"name": "Personal", "folder": "~/Projects/Personal"},
+    {"name": "Lab", "folder": "~/Projects/Lab"}
+  ]
+}
