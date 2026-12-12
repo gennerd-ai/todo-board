@@ -1,5 +1,5 @@
 """Workspaces shown on the board, from config.json (or config.example.json until you make one)."""
-import json, re
+import ipaddress, json, re
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -23,15 +23,30 @@ def parse(raw):
     return out
 
 
+def parse_share(raw):
+    """Optional view-only access: {"address": this computer's address, "network": who may connect}."""
+    s = raw.get("share")
+    if s is None:
+        return None
+    try:
+        address, network = ipaddress.ip_address(s["address"]), ipaddress.ip_network(s["network"])
+    except (KeyError, TypeError, ValueError):
+        raise ValueError('share needs "address" (like 192.168.1.20) and "network" (like 192.168.1.0/24)')
+    if address not in network or not network.is_private or network.version != 4:
+        raise ValueError("share only works on a private network that includes this computer's address")
+    return {"address": str(address), "network": str(network)}
+
+
 def load():
     path = HERE / "config.json"
     if not path.exists():
         path = HERE / "config.example.json"
     try:
-        return parse(json.loads(path.read_text()))
+        raw = json.loads(path.read_text())
+        return parse(raw), parse_share(raw)
     except (ValueError, AttributeError) as e:
         raise SystemExit(f"{path.name}: {e}")
 
 
-WORKSPACES = load()
+WORKSPACES, SHARE = load()
 NAMES = [w["name"] for w in WORKSPACES]

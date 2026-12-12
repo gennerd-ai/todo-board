@@ -138,7 +138,7 @@ dialog::backdrop{background:#0008}dialog form{display:grid;gap:12px}dialog label
 <div class="row"><button class="solid" id="psave">Save</button><button type="button" id="pcancel">Cancel</button>
 <button type="button" id="pdelete" style="margin-left:auto;color:var(--bad)">Delete project</button></div></form></dialog>
 <script>{
-const $=id=>document.getElementById(id), CONFIG=/*WORKSPACES*/[], WORKSPACES=CONFIG.map(w=>w.name);   // filled in by server.py from config.json; "Other" is always last
+const $=id=>document.getElementById(id), VIEW=/*VIEW*/false, CONFIG=/*WORKSPACES*/[], WORKSPACES=CONFIG.map(w=>w.name);   // filled in by server.py from config.json; "Other" is always last
 const STATUS={active:"Active",waiting:"Waiting on me",paused:"Paused",done:"Finished"};
 let doc={projects:[]}, rev=null, editing=null, dlgId=null, undoDoc=null, toastT, queue=Promise.resolve();
 try{$("showDone").checked=localStorage.showDone==="1"}catch{}
@@ -176,11 +176,12 @@ function dial(x,label,size,live){
 const proj=(d,id)=>d.projects.find(p=>p.id===id);
 
 async function load(){
-  const r=await fetch("/data",{cache:"no-store"}); if(!r.ok)throw Error();
+  const r=await fetch("/data",{cache:"no-store"}); if(r.status===401)location.reload(); if(!r.ok)throw Error();
   const t=await r.text(); doc=JSON.parse(t); rev=r.headers.get("X-Rev");
 }
 // Applies a change to the newest saved data, so edits made in the file are never overwritten.
 function change(fn,msg){
+  if(VIEW)return Promise.resolve();   // the server refuses changes here too
   queue=queue.then(async()=>{
     for(let i=0;i<4;i++){
       const next=structuredClone(doc); fn(next);
@@ -217,12 +218,12 @@ function stepRow(p,t,next){
   const tags=[next?"Next step":null,t.suggested?"Suggested by Claude":null].filter(Boolean).join(" · ");
   const late=t.due&&!t.done&&t.due<today();
   return el("li",{className:(t.done?"done ":"")+(next?"next":"")},
-    el("input",{type:"checkbox",id:"c-"+t.id,checked:!!t.done,"aria-label":"Done: "+t.text,onchange:e=>{const on=e.target.checked;
+    el("input",{type:"checkbox",id:"c-"+t.id,checked:!!t.done,"aria-label":"Done: "+t.text,disabled:VIEW,onchange:e=>{const on=e.target.checked;
       change(d=>{const x=proj(d,p.id)?.steps.find(x=>x.id===t.id);if(x){x.done=on;if(on)x.doneOn=today();else delete x.doneOn}},on?"Marked done":null)}}),
     el("div",{},tags?el("span",{className:"tag"},tags):null,
-      el("button",{className:"txt",title:"Edit",onclick:()=>{editing=t.id;render();$("edit-text").focus()}},t.text),
+      VIEW?el("span",{className:"txt"},t.text):el("button",{className:"txt",title:"Edit",onclick:()=>{editing=t.id;render();$("edit-text").focus()}},t.text),
       t.due&&!t.done?el("span",{className:"tag"+(late?" late":"")},(late?"Overdue: ":"Due ")+t.due):null),
-    t.done||next?null:el("div",{className:"act"},el("button",{title:"Make this the next step","aria-label":"Make this the next step: "+t.text,
+    t.done||next||VIEW?null:el("div",{className:"act"},el("button",{title:"Make this the next step","aria-label":"Make this the next step: "+t.text,
       onclick:()=>change(d=>{const a=proj(d,p.id)?.steps,i=a?a.findIndex(x=>x.id===t.id):-1;if(i>0)a.unshift(...a.splice(i,1))},"Moved to next")},"↑")));
 }
 const isLive=p=>(p.status||"active")==="active";
@@ -235,7 +236,7 @@ function sessions(p){
   const all=(Array.isArray(p.sessions)?p.sessions:[]).slice().sort((a,b)=>lastAt(b).localeCompare(lastAt(a)));
   if(!all.length)return null;
   const row=s=>el("div",{className:"line"},dial(s,String(s.name||"Session"),"small"),el("span",{},String(s.name||"Session"),el("span",{className:"tag"},lastAt(s).slice(0,10)+(s.note?". "+s.note:""))),
-    el("button",{title:"Remove this session","aria-label":"Remove session "+s.name,
+    VIEW?null:el("button",{title:"Remove this session","aria-label":"Remove session "+s.name,
       onclick:()=>change(d=>{const x=proj(d,p.id);if(x)x.sessions=x.sessions.filter(y=>y.id!==s.id)},"Session removed")},"×"));
   return el("div",{className:"sess"},el("h4",{},"Claude sessions"),...all.slice(0,3).map(row),
     all.length>3?el("details",{},el("summary",{},(all.length-3)+" earlier"),...all.slice(3).map(row)):null);
@@ -380,17 +381,17 @@ function card(p,q){
   const done=p.steps.filter(t=>t.done).length,open=p.steps.filter(t=>!t.done),next=p.status==="done"?null:open[0];
   const hit=t=>!q||(p.name+" "+(p.note||"")).toLowerCase().includes(q)||t.text.toLowerCase().includes(q);
   const rows=[...open,...($("showDone").checked?p.steps.filter(t=>t.done):[])].filter(t=>hit(t)||t.id===editing);
-  const sel=el("select",{id:"s-"+p.id,"aria-label":"Status of "+p.name,onchange:e=>{const v=e.target.value;change(d=>{const x=proj(d,p.id);if(x)x.status=v})}},
+  const sel=el("select",{id:"s-"+p.id,"aria-label":"Status of "+p.name,disabled:VIEW,onchange:e=>{const v=e.target.value;change(d=>{const x=proj(d,p.id);if(x)x.status=v})}},
     ...Object.entries(STATUS).map(([v,l])=>el("option",{value:v,selected:(p.status||"active")===v},l)));
   const inp=el("input",{id:"a-"+p.id,placeholder:"Add a step","aria-label":"Add a step to "+p.name});
   const f=el("form",{className:"add"},inp,el("button",{},"Add"));
   f.onsubmit=async e=>{e.preventDefault();const v=inp.value.trim();if(!v)return;inp.value="";
     await change(d=>proj(d,p.id)?.steps.push({id:uid(),text:v,done:false}));$("a-"+p.id)?.focus()};
   return el("article",{id:"p-"+p.id},el("div",{className:"top"},
-      el("div",{className:"row"},el("h3",{},el("button",{title:"Edit project",onclick:()=>openDlg(p)},p.name)),sel),
+      el("div",{className:"row"},el("h3",{},VIEW?p.name:el("button",{title:"Edit project",onclick:()=>openDlg(p)},p.name)),sel),
       estimate(p,el("p",{className:"note"},`${done} of ${p.steps.length} steps done`+(p.note?". "+p.note:"")),
         p.source?el("p",{className:"note"},"Source: "+p.source):"")),sessions(p),
-    rows.length?el("ul",{},...rows.map(t=>stepRow(p,t,t===next))):el("p",{className:"empty"},"No open steps."),f);
+    rows.length?el("ul",{},...rows.map(t=>stepRow(p,t,t===next))):el("p",{className:"empty"},"No open steps."),VIEW?null:f);
 }
 function render(){
   overview();
@@ -411,7 +412,7 @@ function render(){
   $("count").textContent=`${live.length} projects, ${live.reduce((s,p)=>s+p.steps.filter(t=>!t.done).length,0)} open steps`;
 }
 function openDlg(p){dlgId=p?.id||null;$("dlgTitle").textContent=p?"Edit project":"Add project";$("pname").value=p?.name||"";$("pworkspace").value=p?(WORKSPACES.includes(p.workspace)?p.workspace:"Other"):MAIN.at(-1);$("pnote").value=p?.note||"";$("ppct").value=p?pct(p)??"":"";$("pdelete").hidden=!p;$("dlg").showModal()}
-$("newProject").onclick=()=>openDlg();$("pcancel").onclick=()=>$("dlg").close();
+if(VIEW){$("newProject").textContent="Sign out";$("newProject").onclick=async()=>{await fetch("/logout",{method:"POST"});location.reload()}}else $("newProject").onclick=()=>openDlg();$("pcancel").onclick=()=>$("dlg").close();
 $("pform").onsubmit=e=>{e.preventDefault();const id=dlgId,v={name:$("pname").value.trim(),workspace:$("pworkspace").value,note:$("pnote").value.trim()};if(!v.name)return;const n=$("ppct").value===""?null:Number($("ppct").value);$("dlg").close();
   const note=x=>{if(n!==null&&n!==pct(x))(x.estimates??=[]).push({at:now(),percent:n})};
   change(d=>{const x=id&&proj(d,id);if(x){Object.assign(x,v);note(x)}else if(!id){const x={id:uid(),...v,status:"active",steps:[]};note(x);d.projects.push(x)}})};

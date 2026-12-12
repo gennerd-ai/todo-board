@@ -1,15 +1,15 @@
-"""Local to-do board. Standard library only; listens on this Mac only (127.0.0.1)."""
+"""Local to-do board. Standard library only. Editing works on this computer only (127.0.0.1); see share.py for view-only access."""
 import argparse, contextlib, fcntl, hashlib, json, os, shutil, tempfile, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import config, usage
+import config, share, usage
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "todo.json"
 BACKUP = HERE / "todo.backup.json"   # the version before the last save from the page
 CSP = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
-       "connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+       "connect-src 'self'; img-src data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 
 
 @contextlib.contextmanager
@@ -45,11 +45,12 @@ def write(doc):
     return hashlib.sha256(raw).hexdigest()
 
 
-def page():
+def page(view=False):
     """index.html with the workspaces filled in. "<" is escaped so a name can't end the script."""
     rows = [{"name": w["name"], "colors": w["colors"]} for w in config.WORKSPACES + [config.OTHER]]
     return (HERE / "index.html").read_text().replace(
-        "/*WORKSPACES*/[]", json.dumps(rows).replace("<", "\\u003c"), 1).encode()
+        "/*WORKSPACES*/[]", json.dumps(rows).replace("<", "\\u003c"), 1).replace(
+        "/*VIEW*/false", "true" if view else "false", 1).encode()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -122,6 +123,7 @@ if __name__ == "__main__":
         if a.open:
             webbrowser.open(url)
         raise SystemExit(0)
+    share.run(Handler, page, a.port)
     print(f"To-do board: {url}  (Ctrl+C to stop)", flush=True)
     if a.open:
         webbrowser.open(url)

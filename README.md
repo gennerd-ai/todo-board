@@ -2,7 +2,7 @@
 
 A visual to-do board for ongoing projects, grouped by workspace. It shows each project's next step, estimated completion, where your time and Claude Code tokens go, and how much of your Claude plan limits is used.
 
-It runs only on your own computer (127.0.0.1), makes no outside requests, and needs nothing but Python 3.11 or later on macOS or Linux.
+It runs on your own computer (127.0.0.1), makes no outside requests, and needs nothing but Python 3.11 or later on macOS or Linux.
 
 ## Set up
 
@@ -23,6 +23,22 @@ Restart the board after changing `config.json` or any `.py` file. On a Mac, run 
 | `name` | Workspace name. Use 1 to 6 workspaces; "Other" is added for you |
 | `folder` | Its root folder, used to match Claude Code sessions. Leave it out to skip time and tokens |
 | `colors` | Optional: `[light, main, deep]`. Built in for the first three, which are tested for colour-blind readers; needed from the fourth on |
+| `share` | Optional view-only access from other devices. See below |
+
+## View it from other devices
+
+Off by default. It opens a second, view-only door for devices on your own network, behind a password. Editing still works only on the computer running the board.
+
+1. Add this to `config.json`, using this computer's address and network:
+
+       "share": {"address": "192.168.1.20", "network": "192.168.1.0/24"}
+
+2. Restart the board, then run `python3 set_password.py`. Nothing opens until a password is set.
+3. On another device, open `http://192.168.1.20:8787`.
+
+Five wrong passwords make a device wait 5 minutes. Signing in lasts 7 days or until the board restarts, and changing the password signs everyone out. The connection is plain HTTP, so use a password you use nowhere else, stay on a network you trust, and never forward the port to the internet.
+
+To turn it off, remove `share` and restart.
 
 ## Files
 
@@ -31,11 +47,12 @@ Restart the board after changing `config.json` or any `.py` file. On a Mac, run 
 | `index.html` | The page: plain HTML, CSS and JavaScript |
 | `server.py` | Local server and saving |
 | `config.py` | Reads `config.json` |
+| `share.py`, `set_password.py` | View-only access from other devices |
 | `usage.py` | Counts time and tokens per workspace |
 | `log_estimate.py`, `log_limits.py` | Commands that let Claude update the board |
 | `tests/` | `python3 -m unittest discover tests` |
 
-Kept on your computer and ignored by git: `config.json`, `todo.json`, `todo.backup.json` (the version before the last save) and `limits.json`.
+Kept on your computer and ignored by git: `config.json`, `todo.json`, `todo.backup.json` (the version before the last save), `limits.json` and `password.json` (a salted hash).
 
 ## Data (`todo.json`)
 

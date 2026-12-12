@@ -4,7 +4,7 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import config, server, usage
+import config, server, share, usage
 
 
 class Board(unittest.TestCase):
@@ -75,6 +75,81 @@ class Board(unittest.TestCase):
             first = json.loads(raw)["workspaces"][config.NAMES[0]]
             self.assertEqual((round(first["claude"]), first["tokens"], round(first["you"])), (40, 30, 660))
         self.assertNotIn("private text", raw)
+
+
+class Shared(Board):
+    """The view-only door, opened on 127.0.0.1 with a temporary password."""
+
+    def setUp(self):
+        super().setUp()
+        for name, value in [("PASSWORD", self.dir / "password.json")]:
+            self.addCleanup(setattr, share, name, getattr(share, name))
+            setattr(share, name, value)
+        share._sessions.clear()
+        share._wrong.clear()
+        self.open("127.0.0.0/8")
+
+    def open(self, network):
+        self.srv = ThreadingHTTPServer(("127.0.0.1", 0), share.make_handler(server.Handler, server.page, {"address": "127.0.0.1", "network": network}))
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        self.addCleanup(self.srv.server_close)
+        self.addCleanup(self.srv.shutdown)
+
+    def sign_in(self, password):
+        c = http.client.HTTPConnection("127.0.0.1", self.srv.server_port)
+        c.request("POST", "/login", "password=" + password, {"Content-Type": "application/x-www-form-urlencoded"})
+        r = c.getresponse()
+        c.close()
+        return r.status, (r.getheader("Set-Cookie") or "").split(";")[0]
+
+    # these belong to the editable board only
+    test_save_and_stale_save = test_refuses_bad_data_and_other_sites = test_page_has_workspaces = test_config = test_usage_counts = None
+
+    def test_nothing_without_signing_in(self):
+        self.assertEqual(self.sign_in("")[0], 401)   # no password set yet, so nothing works
+        share.save_password("a long password")
+        for path in ("/data", "/usage", "/todo.json", "/password.json"):
+            self.assertEqual(self.ask("GET", path)[0], 401)
+            self.assertEqual(self.ask("GET", path, Cookie="board=guess")[0], 401)
+        self.assertEqual(self.ask("GET", "/")[0], 303)
+        self.assertNotIn("a long password", share.PASSWORD.read_text())
+        self.assertEqual(share.PASSWORD.stat().st_mode & 0o777, 0o600)
+
+    def test_signed_in_is_view_only(self):
+        share.save_password("a long password")
+        status, cookie = self.sign_in("a+long+password")
+        self.assertEqual(status, 303)
+        self.assertIn(b"VIEW=true", self.ask("GET", "/", Cookie=cookie)[2])
+        _, rev, raw = self.ask("GET", "/data", Cookie=cookie)
+        self.assertEqual(self.ask("PUT", "/data", raw, Cookie=cookie, **{"X-Rev": rev})[0], 403)
+        self.assertEqual(self.ask("GET", "/password.json", Cookie=cookie)[0], 404)
+        self.assertEqual(self.ask("GET", "/data", Cookie=cookie, Host="evil.test")[0], 403)
+        self.ask("POST", "/logout", Cookie=cookie)
+        self.assertEqual(self.ask("GET", "/data", Cookie=cookie)[0], 401)
+
+    def test_new_password_signs_out(self):
+        share.save_password("a long password")
+        cookie = self.sign_in("a+long+password")[1]
+        share.save_password("another password")
+        self.assertEqual(self.ask("GET", "/data", Cookie=cookie)[0], 401)
+
+    def test_guessing_is_slowed(self):
+        share.save_password("a long password")
+        self.assertEqual([self.sign_in("nope")[0] for _ in range(6)], [401] * 5 + [429])
+        self.assertEqual(self.sign_in("a+long+password")[0], 429)
+
+    def test_other_networks_refused(self):
+        share.save_password("a long password")
+        self.open("10.0.0.0/8")
+        self.assertEqual(self.ask("GET", "/login")[0], 403)
+        self.assertEqual(self.sign_in("a+long+password")[0], 403)
+
+    def test_share_settings(self):
+        self.assertIsNone(config.parse_share({}))
+        config.parse_share({"share": {"address": "192.168.1.20", "network": "192.168.1.0/24"}})
+        for a, n in [("0.0.0.0", "0.0.0.0/0"), ("192.168.1.20", "192.168.2.0/24"), ("8.8.8.8", "8.8.8.0/24")]:
+            with self.assertRaises(ValueError):
+                config.parse_share({"share": {"address": a, "network": n}})
 
 
 if __name__ == "__main__":
