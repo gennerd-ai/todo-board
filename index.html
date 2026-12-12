@@ -4,7 +4,7 @@
 <title>Project to-do board</title>
 <style>
 :root{color-scheme:dark;--bg:#04060b;--ink:#eef2f8;--soft:#9fadc2;--plane:#0b101b;--line:#1d2a40;--bad:#ff8078;
---accent:#f08a1c}
+--accent:#f08a1c;--clear:.6}   /* how solid the coloured bars, slices and arcs are: 1 is opaque */
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Avenir Next",system-ui,sans-serif}
 header,main{padding-inline:clamp(16px,3vw,44px)}
@@ -32,7 +32,7 @@ h3 button{padding:0;text-align:left;font-weight:600}
 .dial{display:block;width:100%;height:auto}
 .dial{border-radius:50%;transform:perspective(420px) rotateX(13deg) rotateY(-15deg);box-shadow:3px 8px 18px #0009,-3px -3px 14px #4d6fd01f}
 .dial .face{fill:url(#well)}.dial .track,.dial .fill,.dial .glow,.dial .gloss{fill:none;stroke-width:11;stroke-linecap:round}.dial .track{stroke:#0a1029;opacity:.75}
-.dial .fill{stroke:var(--arc)}.dial .glow{stroke:var(--arc);filter:blur(5px);opacity:.75}.dial .gloss{stroke:#fff;stroke-width:2.5;opacity:.5;filter:blur(.9px)}
+.dial .fill{stroke:var(--arc);opacity:var(--clear)}.dial .glow{stroke:var(--arc);filter:blur(5px);opacity:calc(var(--clear)*.75)}.dial .gloss{stroke:#fff;stroke-width:2.5;opacity:.5;filter:blur(.9px)}
 .dial .tick{stroke:#b9c6e6;stroke-width:2;stroke-linecap:round;opacity:.45}.dial .big{stroke-width:3;opacity:.85}
 .dial .needle{fill:#fff;stroke:#fff;stroke-width:2.5;stroke-linejoin:round}.dial .hub{fill:var(--c1);stroke:#fff6;stroke-width:1.5}
 .dial text{fill:#fff;text-anchor:middle;font-weight:600}.dial .num{font-size:10px;font-weight:400;fill:#b3c0dc}
@@ -53,7 +53,7 @@ h3 button{padding:0;text-align:left;font-weight:600}
 .disc *{pointer-events:none}.face g,.face g *{pointer-events:auto}
 .breathe .tilt{animation:breathe 7s ease-in-out infinite}.breathe::before{animation:aura 7s ease-in-out infinite}
 @keyframes breathe{0%,100%{transform:rotateX(27deg) rotateY(-25deg) scale3d(.985,.985,.9)}50%{transform:rotateX(24deg) rotateY(-21deg) scale3d(1.025,1.025,1.25)}}@keyframes aura{0%,100%{opacity:.6}50%{opacity:1;transform:scale(1.08)}}
-.side path{fill:var(--s)}.glass{fill:url(#pane)}.lit{filter:drop-shadow(0 0 7px color-mix(in srgb,var(--c) 60%,#0000))}
+.side path{fill:var(--s);opacity:calc(var(--clear)*.2)}.glass{fill:url(#pane);opacity:var(--clear)}.lit{opacity:var(--clear);filter:drop-shadow(0 0 7px color-mix(in srgb,var(--c) 60%,#0000))}
 .gloss2{fill:none;stroke:#fff;stroke-width:7;stroke-linecap:round;filter:blur(3.5px);opacity:.6}.glass+.gloss2,.gloss2.dim{opacity:.16}
 .face g[role]{cursor:pointer}.face g:hover{filter:brightness(1.2)}
 .sheen{transform:translateZ(1px);pointer-events:none}
@@ -70,6 +70,7 @@ h3 button{padding:0;text-align:left;font-weight:600}
 .bars b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .stack{display:grid;grid-template-columns:repeat(var(--most),minmax(0,1fr));gap:3px}
 .stack i{height:18px;border-radius:9px;background:linear-gradient(#26356e,#1a2350);box-shadow:inset 0 2px 3px #8fa8f022}
+.stack i.on,.mixbar i{opacity:var(--clear)}
 .stack i.on{background:linear-gradient(160deg,var(--c1),var(--c) 48%,var(--c3));box-shadow:inset 0 2px 3px #ffffff80,0 0 12px color-mix(in srgb,var(--c) 55%,#0000)}
 #pOpen .disc{--size:176px;margin:0 auto 14px}#pOpen .hub b{font-size:28px}
 .key{display:grid;grid-template-columns:12px 1fr auto;gap:4px 9px;align-items:center;font-size:14px}.sw{width:12px;height:12px;border-radius:50%;background:linear-gradient(140deg,var(--c1),var(--c) 50%,var(--c3))}.key b{font-variant-numeric:tabular-nums}
@@ -83,7 +84,7 @@ main h2{justify-content:flex-start;gap:10px}main h2 span:last-child{margin-left:
 #mixInfo table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}#mixInfo th{font-weight:400;text-align:left;color:var(--soft);padding:3px 0}
 #mixInfo td,#mixInfo thead th{text-align:right;padding:3px 0 3px 8px}#mixInfo thead th{color:var(--ink);white-space:nowrap}#mixInfo .sw{display:inline-block;margin-right:5px}#mixInfo tfoot th,#mixInfo tfoot td{font-weight:600;color:var(--ink);padding-top:8px}
 .rings{width:100%;max-width:176px;margin:auto;position:relative;transform:perspective(600px) rotateX(17deg) rotateY(-17deg);transform-style:preserve-3d}.rings svg{display:block;width:100%;overflow:visible}
-.rings circle{fill:none;stroke-width:15;stroke-linecap:round}.rings .track{stroke:#1c2758}.rings .used{stroke:url(#arcIce)}.rings .hot{stroke:url(#arcHot)}.rings .blur{filter:blur(6px);opacity:.6}.rings .time{fill:#fff;stroke:#0a1222;stroke-width:3}
+.rings circle{fill:none;stroke-width:15;stroke-linecap:round}.rings .track{stroke:#1c2758}.rings .used{stroke:url(#arcIce);opacity:var(--clear)}.rings .hot{stroke:url(#arcHot)}.rings .blur{filter:blur(6px);opacity:calc(var(--clear)*.6)}.rings .time{fill:#fff;stroke:#0a1222;stroke-width:3}
 .rings .hub{inset:28%;transform:translateZ(14px)}.rings .hub b{font-size:22px}.rings .hub small{font-size:13px}
 #limits{font-size:14px;margin-top:12px;display:grid;gap:7px;line-height:1.3}#limits div{display:grid;grid-template-columns:1fr auto}#limits span{grid-column:1/-1;font-size:13px;color:var(--soft)}
 @media(max-width:1060px){#pAll,#pOpen,#pLimit{grid-column:span 4}#pMix,#pDials,#pSteps{grid-column:span 8}#pNext{grid-column:span 12}}
