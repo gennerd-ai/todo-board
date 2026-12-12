@@ -64,7 +64,7 @@ Edit on the page or in the file; an open page shows file changes within 3 second
 
 ## Where the time goes (the sphere)
 
-`usage.py` reads Claude Code's session logs in `~/.claude/projects` for the last 30 days. It uses only event types, timestamps and token counts, never message text, and stores nothing.
+`usage.py` reads Claude Code's session logs in `~/.claude/projects` for the last 30 days. It uses only event types, timestamps, token counts, and the names of agents and skills used, never message text, and stores nothing.
 
 - **Your time:** the gap before each message you send, up to 10 minutes each. Side-by-side sessions don't count the same minute twice.
 - **Claude's time:** gaps between Claude's own events, also up to 10 minutes each.
@@ -81,7 +81,7 @@ Claude can log progress for you. Add something like this to `~/.claude/CLAUDE.md
     python3 /path/to/todo-board/log_estimate.py --workspace <name> --project "<name>" --project-percent <0-100> --session "<short title>" --session-percent <0-100> --note "<where it stopped>"
     Use --list to find the project name, and --new only if it isn't listed.
 
-The limits gauge shows the last saved reading, because the Claude desktop app gives plan limits only to a Claude session. In the app, ask Claude to run `get_usage` and pass its `windows` list on:
+The limits gauge shows the last saved reading (agent and skill counts below it are live), because the Claude desktop app gives plan limits only to a Claude session. In the app, ask Claude to run `get_usage` and pass its `windows` list on:
 
     python3 log_limits.py '[{"label": "5-hour limit", "percentUsed": 1, "resetsAt": "2026-01-05T15:00:00Z"}]'
 

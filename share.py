@@ -17,10 +17,11 @@ _sessions = {}        # hash of the cookie -> (expires, password stamp)
 _wrong = {}           # device -> [wrong tries, time of the last one]
 
 LOGIN = """<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sign in to the to-do board</title><style>:root{color-scheme:dark}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#04060b;color:#eef2f8;font:16px/1.45 "Avenir Next",system-ui,sans-serif}
-form{width:min(340px,calc(100vw - 32px));box-sizing:border-box;display:grid;gap:14px;padding:26px;border-radius:28px;background:radial-gradient(130% 120% at 0 0,#14223d,#0a1222 46%,#070b15);border:1px solid #2a376155}
-h1{font-size:22px;margin:0}label{display:grid;gap:6px;font-size:14px}input,button{font:inherit;min-height:44px;border-radius:22px;padding:6px 16px;box-sizing:border-box;width:100%}
-input{background:#04060b;color:inherit;border:1px solid #2a3761}button{border:0;font-weight:600;cursor:pointer;color:#1c0a00;background:linear-gradient(100deg,#ffd75e,#ff9a2e 48%,#ff6f52)}p{margin:0;color:#ff8078}:focus-visible{outline:3px solid #f08a1c;outline-offset:2px}</style>
+<title>Sign in to the to-do board</title><style>:root{color-scheme:dark}body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(#ffffff0b 1px,#0000 1.3px) 0 0/7px 7px,#050505;color:#f5f2ed;font:16px/1.45 system-ui,"Roboto","Helvetica Neue",sans-serif}
+form{--cut:polygon(0 18px,18px 0,calc(100% - 18px) 0,100% 18px,100% calc(100% - 18px),calc(100% - 18px) 100%,18px 100%,0 calc(100% - 18px));position:relative;isolation:isolate;width:min(340px,calc(100vw - 32px));box-sizing:border-box;display:grid;gap:14px;padding:28px}
+form::before,form::after{content:"";position:absolute;inset:0;z-index:-2;clip-path:var(--cut);background:radial-gradient(150px 70px at 100% 100%,#ffa030,#ff7a0a 38%,#0000),linear-gradient(120deg,#a39d94,#3b3733 14%,#57524c 38%,#23211f 58%,#8a847b)}form::after{inset:1.5px;z-index:-1;background:linear-gradient(155deg,#1b1917,#0d0c0b 38%,#070706)}
+h1{font-size:22px;margin:0;font-stretch:expanded}label{display:grid;gap:6px;font-size:14px}input,button{font:inherit;min-height:44px;border-radius:6px;padding:6px 14px;box-sizing:border-box;width:100%}
+input{background:#090807;color:inherit;border:1px solid #4a4641}button{font-weight:600;cursor:pointer;color:#ffc069;border:1px solid #ff9014;background:linear-gradient(#2e1c08,#150c03);box-shadow:inset 0 0 12px #ff9a1f38,0 0 14px #ff8a1a4d}p{margin:0;color:#ff7a68}:focus-visible{outline:3px solid #ff9014;outline-offset:2px}</style>
 <form method="post" action="/login"><h1>To-do board</h1><label>Password<input name="password" type="password" autocomplete="current-password" required autofocus></label><!--MESSAGE--><button>Sign in</button></form></html>"""
 
 

@@ -4,8 +4,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 # light, main, deep: easy to tell apart, including for colour-blind readers. Give your own for a 4th workspace onwards.
-COLORS = [["#ff86d2", "#d846bc", "#7c3df0"], ["#ffd75e", "#f08a1c", "#f2453d"], ["#4ff0d0", "#1fa3cf", "#3a5cff"]]
-OTHER = {"name": "Other", "colors": ["#d5ddea", "#7d8ba3", "#56607a"], "folder": None}   # projects with no known workspace
+COLORS = [["#ff7a52", "#cf2410", "#7d1004"], ["#ffbe5c", "#ff9412", "#c44a00"], ["#f0f4f7", "#9db0bf", "#566673"]]   # ember, amber, steel
+OTHER = {"name": "Other", "colors": ["#b5aca1", "#766e65", "#443f3a"], "folder": None}   # projects with no known workspace
 
 
 def parse(raw):

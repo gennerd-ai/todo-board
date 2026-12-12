@@ -19,7 +19,7 @@ class Board(unittest.TestCase):
                                  (usage, "LIMITS", self.dir / "limits.json"), (usage, "FOLDERS", [("-me-A", config.NAMES[0]), ("-me-A-b", config.NAMES[1])])]:
             self.addCleanup(setattr, mod, name, getattr(mod, name))
             setattr(mod, name, value)
-        for store in (usage._files, usage._seen, usage._time, usage._tokens):
+        for store in (usage._files, usage._seen, usage._time, usage._tokens, usage._agent_msgs, usage._calls):
             store.clear()
         server.DATA.write_text(example)
         self.srv = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
@@ -76,6 +76,20 @@ class Board(unittest.TestCase):
             self.assertEqual((round(first["claude"]), first["tokens"], round(first["you"])), (40, 30, 660))
         self.assertNotIn("private text", raw)
 
+    def test_agents_and_skills(self):
+        from datetime import datetime, timezone
+        at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+        call = lambda i, name, **given: {"type": "tool_use", "id": i, "name": name, "input": {"prompt": "private text", **given}}
+        line = lambda mid, n, *blocks: json.dumps({"type": "assistant", "uuid": mid, "timestamp": at, "message": {"id": mid, "usage": {"output_tokens": n}, "content": list(blocks)}}) + "\n"
+        main = line("m1", 5, call("c1", "Agent", subagent_type="Explore"), call("c2", "Skill", skill="charts")) + line("m2", 5, call("c3", "Agent"), call("c4", "Bash"))
+        (usage.LOGS / "-me-A" / "s" / "subagents").mkdir(parents=True)
+        (usage.LOGS / "-me-A" / "s.jsonl").write_text(main)
+        (usage.LOGS / "-me-A" / "copy.jsonl").write_text(main)   # a forked session repeats its parent's lines
+        (usage.LOGS / "-me-A" / "s" / "subagents" / "a.jsonl").write_text(line("m3", 70))
+        raw = self.ask("GET", "/usage")[2].decode()
+        self.assertEqual(json.loads(raw)["helpers"], {"agents": {"Explore": 1, "general-purpose": 1}, "skills": {"charts": 1}, "agentTokens": 70})
+        self.assertNotIn("private text", raw)
+
 
 class Shared(Board):
     """The view-only door, opened on 127.0.0.1 with a temporary password."""
@@ -103,7 +117,7 @@ class Shared(Board):
         return r.status, (r.getheader("Set-Cookie") or "").split(";")[0]
 
     # these belong to the editable board only
-    test_save_and_stale_save = test_refuses_bad_data_and_other_sites = test_page_has_workspaces = test_config = test_usage_counts = None
+    test_save_and_stale_save = test_refuses_bad_data_and_other_sites = test_page_has_workspaces = test_config = test_usage_counts = test_agents_and_skills = None
 
     def test_nothing_without_signing_in(self):
         self.assertEqual(self.sign_in("")[0], 401)   # no password set yet, so nothing works

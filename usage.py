@@ -1,6 +1,6 @@
-"""Time and tokens per workspace, counted from Claude Code's own session logs on this Mac.
+"""Time, tokens, agents and skills, counted from Claude Code's own session logs on this Mac.
 
-Reads only event types, timestamps and token counts. Message text is never kept, returned or stored.
+Reads only event types, timestamps, token counts, and the names of agents and skills used. Message text is never kept, returned or stored.
 """
 import json, re, threading, time
 from datetime import datetime
@@ -22,6 +22,8 @@ _files = {}      # path -> [bytes read, time of the previous event]
 _seen = set()    # event ids, so copied (forked or resumed) sessions count once
 _time = []       # (when, workspace, "you" | "claude", seconds)
 _tokens = {}     # message id -> (when, workspace, new tokens)
+_agent_msgs = set()   # ids of messages written by agents
+_calls = {}      # tool call id -> (when, "agents" | "skills", name)
 
 
 def _stamp(text):
@@ -44,6 +46,13 @@ def _event(e, ws, state, side):
         key = msg.get("id") or e.get("uuid")
         if key not in _tokens or n > _tokens[key][2]:
             _tokens[key] = (_tokens[key][0] if key in _tokens else when, ws, n)
+        if side or e.get("isSidechain"):
+            _agent_msgs.add(key)
+        for b in msg.get("content") if isinstance(msg.get("content"), list) else ():
+            if isinstance(b, dict) and b.get("type") == "tool_use" and b.get("name") in ("Agent", "Task", "Skill"):
+                what, given = ("skills", "skill") if b["name"] == "Skill" else ("agents", "subagent_type")
+                name = (b.get("input") or {}).get(given) or ("general-purpose" if what == "agents" else "unnamed")
+                _calls.setdefault(b.get("id"), (when, what, str(name)[:60]))
     if side or e.get("isSidechain"):   # helpers run alongside the session: count their tokens, not their time
         return
     prev, state[1] = state[1], when
@@ -97,13 +106,18 @@ def summary():
         for when, ws, n in _tokens.values():
             if when >= start:
                 out[ws]["tokens"] += n
+        helpers = {"agents": {}, "skills": {}}
+        for when, what, name in _calls.values():
+            if when >= start:
+                helpers[what][name] = helpers[what].get(name, 0) + 1
+        helpers["agentTokens"] = sum(_tokens[k][2] for k in _agent_msgs if _tokens[k][0] >= start)
         try:
             limits = json.loads(LIMITS.read_text())
             read_at = _stamp(limits["at"])
             limits["tokensSince"] = sum(n for when, _, n in _tokens.values() if when > read_at)
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             limits = None
-        return {"days": DAYS, "first": first, "workspaces": out, "limits": limits}
+        return {"days": DAYS, "first": first, "workspaces": out, "helpers": helpers, "limits": limits}
 
 
 if __name__ == "__main__":
