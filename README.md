@@ -20,7 +20,7 @@ Restart the board after changing `config.json` or any `.py` file. On a Mac, run 
 
 | Key | What it does |
 |---|---|
-| `name` | Workspace name. Use 1 to 6 workspaces; "Other" is added for you |
+| `name` | Workspace name. Use 1 to 6 workspaces; each gets a section on the board even when empty. "Other" is added for you |
 | `folder` | Its root folder, used to match Claude Code sessions. Leave it out to skip time and tokens |
 | `colors` | Optional: `[light, main, deep]`. Built in for the first three, which are tested for colour-blind readers; needed from the fourth on |
 | `share` | Optional view-only access from other devices. See below |
@@ -65,7 +65,7 @@ Edit on the page or in the file; an open page shows file changes within 3 second
 
 ## Where the time goes (the sphere)
 
-`usage.py` reads Claude Code's session logs in `~/.claude/projects` for the last 30 days. It uses only event types, timestamps, token counts, and the names of agents and skills used, never message text, and stores nothing.
+`usage.py` reads Claude Code's session logs in `~/.claude/projects` for the last 30 days. It uses only event types, timestamps, token counts, model names, and the names of agents and skills used, never message text, and stores nothing.
 
 - **Your time:** the gap before each message you send, up to 10 minutes each. Side-by-side sessions don't count the same minute twice.
 - **Claude's time:** gaps between Claude's own events, also up to 10 minutes each.
@@ -73,6 +73,11 @@ Edit on the page or in the file; an open page shows file changes within 3 second
 - **Blend:** your time 30%, Claude's time 20%, tokens 20%, open steps 15%, all steps 15%. Change `WEIGHTS` in `index.html` to adjust it.
 
 The log format isn't a published interface, so a Claude Code update could change it.
+
+
+## Where the model work goes (the second sphere)
+
+The same kind of sphere, split by model instead of workspace. Each Claude model and version is counted from its replies. Calls Claude made to other models are counted too: MCP tools for Ollama and any remote model services you list in `config.json` (`"remoteModels": {"server-name": "Label"}`), and `mflux-generate*`, `acestep-generate`, `ollama run` and Ollama HTTP calls started from Claude's shell (the program name and its `--model` only). The blend is calls 40%, time 40%, tokens 20%; only Claude reports tokens. Use of local models outside Claude isn't counted.
 
 ## Keeping it current with Claude
 

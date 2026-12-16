@@ -19,7 +19,7 @@ class Board(unittest.TestCase):
                                  (usage, "LIMITS", self.dir / "limits.json"), (usage, "FOLDERS", [("-me-A", config.NAMES[0]), ("-me-A-b", config.NAMES[1])])]:
             self.addCleanup(setattr, mod, name, getattr(mod, name))
             setattr(mod, name, value)
-        for store in (usage._files, usage._seen, usage._time, usage._tokens, usage._agent_msgs, usage._calls):
+        for store in (usage._files, usage._seen, usage._time, usage._tokens, usage._agent_msgs, usage._calls, usage._replies, usage._reply_lines, usage._local):
             store.clear()
         server.DATA.write_text(example)
         self.srv = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
@@ -91,6 +91,29 @@ class Board(unittest.TestCase):
         self.assertNotIn("private text", raw)
 
 
+    def test_model_calls(self):
+        from datetime import datetime, timedelta, timezone
+        t0 = datetime.now(timezone.utc) - timedelta(hours=1)
+        at = lambda s: (t0 + timedelta(seconds=s)).isoformat().replace("+00:00", "Z")
+        call = lambda i, name, **given: {"type": "tool_use", "id": i, "name": name, "input": given}
+        reply = lambda i, s, model, *blocks: {"type": "assistant", "uuid": i, "timestamp": at(s), "message": {"id": i, "model": model, "usage": {"output_tokens": 10}, "content": list(blocks)}}
+        answer = lambda i, s, *ids: {"type": "user", "uuid": i, "timestamp": at(s), "message": {"content": [{"type": "tool_result", "tool_use_id": x, "content": "private text"} for x in ids]}}
+        lines = [{"type": "user", "uuid": "u0", "timestamp": at(0), "origin": {"kind": "human"}, "message": {"content": "private text"}},
+                 reply("r1", 20, "claude-opus-5-5", call("b1", "Bash", command="cd x && ~/.local/bin/mflux-generate-flux2 --model flux2-klein-4b --prompt 'private text'; acestep-generate --x"),
+                       call("b2", "Bash", command="grep 'ollama run nope' notes; ollama run --help"), call("c1", "mcp__farmodel__ask", content="private text"),
+                       call("o1", "mcp__ollama__ollama_chat", model="mistral:7b")),
+                 answer("u1", 50, "b1", "b2", "c1", "o1"), reply("r2", 60, "claude-haiku-5-5")]
+        self.addCleanup(setattr, config, "REMOTE", config.REMOTE); config.REMOTE = {"farmodel": "Far model"}
+        (usage.LOGS / "-me-A").mkdir(parents=True)
+        for name in ("s.jsonl", "copy.jsonl"):   # a copied session must not count twice
+            (usage.LOGS / "-me-A" / name).write_text("".join(json.dumps(x) + "\n" for x in lines))
+        raw = self.ask("GET", "/usage")[2].decode()
+        got = {m["name"]: (m["family"], m["calls"], round(m["secs"]), m["tokens"]) for m in json.loads(raw)["models"]}
+        self.assertEqual(got, {"Opus 5.5": ("claude", 1, 20, 10), "Haiku 5.5": ("claude", 1, 10, 10), "FLUX flux2-klein-4b": ("local", 1, 30, 0),
+                               "ACE-Step": ("local", 1, 30, 0), "Ollama mistral:7b": ("local", 1, 30, 0), "Far model": ("remote", 1, 30, 0)})
+        self.assertNotIn("private text", raw)
+
+
 class Shared(Board):
     """The view-only door, opened on 127.0.0.1 with a temporary password."""
 
@@ -117,7 +140,7 @@ class Shared(Board):
         return r.status, (r.getheader("Set-Cookie") or "").split(";")[0]
 
     # these belong to the editable board only
-    test_save_and_stale_save = test_refuses_bad_data_and_other_sites = test_page_has_workspaces = test_config = test_usage_counts = test_agents_and_skills = None
+    test_save_and_stale_save = test_refuses_bad_data_and_other_sites = test_page_has_workspaces = test_config = test_usage_counts = test_agents_and_skills = test_model_calls = None
 
     def test_nothing_without_signing_in(self):
         self.assertEqual(self.sign_in("")[0], 401)   # no password set yet, so nothing works

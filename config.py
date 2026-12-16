@@ -39,17 +39,25 @@ def parse_share(raw):
     return {"address": str(address), "network": str(network)}
 
 
+def parse_remote(raw):
+    """MCP servers that reach a model somewhere else, counted on the model sphere: {"server name": "Label"}."""
+    r = raw.get("remoteModels") or {}
+    if not isinstance(r, dict) or not all(isinstance(k, str) and isinstance(v, str) and re.fullmatch(r"[\w-]+", k) for k, v in r.items()):
+        raise ValueError('"remoteModels" must map MCP server names to labels')
+    return {k: v[:40] for k, v in r.items()}
+
+
 def load():
     path = HERE / "config.json"
     if not path.exists():
         path = HERE / "config.example.json"
     try:
         raw = json.loads(path.read_text())
-        return parse(raw), parse_share(raw)
+        return parse(raw), parse_share(raw), parse_remote(raw)
     except (ValueError, AttributeError) as e:
         raise SystemExit(f"{path.name}: {e}")
 
 
-WORKSPACES, SHARE = load()
+WORKSPACES, SHARE, REMOTE = load()
 NAMES = [w["name"] for w in WORKSPACES]
 BILLING = [w["name"] for w in WORKSPACES if w["billing"]]   # workspaces whose projects are billable or not

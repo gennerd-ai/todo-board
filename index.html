@@ -70,7 +70,7 @@ background:linear-gradient(90deg,#ff7a0a,#ffc46b 22%,#fff0d6 50%,#ffc46b 78%,#ff
 #pNext{--art:var(--bolts),var(--vent) calc(100% - 22px) 18px no-repeat,var(--seam) 100% 100% no-repeat}
 .panel{padding:16px 20px 20px}
 .panel h2{font-size:15px;margin:0 0 10px;justify-content:flex-start;align-items:center;gap:10px}.panel h2::before{content:"";width:9px;height:9px;transform:rotate(45deg);border:2px solid #ffc27a;box-shadow:0 0 9px 1px #ff8a1a,inset 0 0 4px #ff8a1a}
-#pAll{text-align:center}#pAll,#pLimit,#pOpen{grid-column:span 3}#pMix,#pSteps,#pNext{grid-column:span 6}#pDials{grid-column:span 9}
+#pAll{text-align:center}#pAll,#pLimit,#pOpen{grid-column:span 3}#pMix,#pSteps{grid-column:span 6}#pNext{grid-column:span 12}#pDials{grid-column:span 9}
 .disc{width:100%;max-width:var(--size,244px);aspect-ratio:1;margin:auto auto 0;perspective:720px;position:relative}
 .disc::before{content:"";position:absolute;inset:14% 2% -6% 10%;border-radius:50%;background:radial-gradient(closest-side,#ff8a1a52,#0000)}
 .tilt,.turn{position:absolute;inset:0;transform-style:preserve-3d}.tilt{transform:rotateX(27deg) rotateY(-25deg)}
@@ -112,6 +112,16 @@ main h2{justify-content:flex-start;gap:10px}main h2 span:last-child{margin-left:
 .rings circle{fill:none;stroke-width:11}.rings .track{stroke:#25303a}.rings .used{stroke:url(#arcIce);opacity:var(--clear)}.rings .hot{stroke:url(#arcHot)}.rings .blur{filter:blur(7px);opacity:1}.rings .time{fill:#fff;stroke:#0d1217;stroke-width:3}
 .rings .hub{inset:29%;transform:none}.rings .hub b{font-size:22px}.rings .hub small{font-size:13px}
 .limits{font-size:14px;margin-top:12px;display:grid;gap:7px;line-height:1.3}.helpers{border-top:1px solid var(--line);padding-top:12px}.limits div{display:grid;grid-template-columns:1fr auto}.limits span{overflow-wrap:anywhere;grid-column:1/-1;font-size:13px;color:var(--soft)}
+#pModels{grid-column:span 6;--lx:24%;--strip:22%;--bloom:calc(22% - 24px);--ly:30%;--art:var(--bolts),var(--vent) calc(100% - 22px) 18px no-repeat,var(--rings) -2% 54%/400px no-repeat,var(--seam) 100% 100% no-repeat}
+#models{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:6px 18px;align-items:center;flex:1}
+#orb2{width:calc(100% + 24px);max-width:300px;margin:-14px -12px;aspect-ratio:1;display:block}
+#modelInfo .lead{font-size:19px;line-height:1.25;font-weight:600;margin:0 0 4px}#modelInfo .sub{margin:0 0 10px}
+#modelInfo{min-width:0}#modelInfo table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+#modelInfo th{font-weight:400;text-align:left;color:var(--ink);padding:3px 0;overflow-wrap:anywhere}#modelInfo thead th,#modelInfo tr.fam th{white-space:nowrap}#modelInfo thead th{color:var(--soft);text-align:right;padding-left:8px}#modelInfo thead th:first-child{text-align:left;padding-left:0}
+#modelInfo td{text-align:right;padding:3px 0 3px 7px;white-space:nowrap;color:var(--soft)}#modelInfo td:last-child{color:var(--ink);font-weight:600}#modelInfo tbody th{display:flex;gap:6px;align-items:baseline}#modelInfo .sw{flex:none}
+#modelInfo tr.fam th{color:var(--soft);font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding-top:9px}
+@media(max-width:1060px){#pModels{grid-column:span 12}}
+@media(max-width:640px){#models{grid-template-columns:1fr}#orb2{margin:-14px auto;width:100%}}
 @media(max-width:1060px){#pAll,#pOpen,#pLimit{grid-column:span 4}#pMix,#pDials,#pSteps{grid-column:span 8}#pNext{grid-column:span 12}}
 @media(max-width:940px){#mix{grid-template-columns:1fr}#orb{margin:-14px auto!important;width:100%}}
 @media(max-width:640px){#over>.panel{grid-column:span 12}.dials{grid-template-columns:repeat(auto-fill,minmax(98px,1fr))}}
@@ -152,7 +162,7 @@ dialog::backdrop{background:#000b}dialog form{display:grid;gap:12px}dialog label
 <button id="newProject" class="solid">Add project</button></header>
 <div id="err" role="alert" hidden></div>
 <section id="over" aria-label="Dashboard">
-<div class="panel" id="pAll"></div><div class="panel" id="pMix"><h2>Where the time goes</h2><div id="mix"><canvas id="orb" role="img"></canvas><div id="mixInfo"></div></div></div><div class="panel" id="pLimit"></div><div class="panel" id="pDials"></div><div class="panel" id="pOpen"></div><div class="panel" id="pSteps"></div><div class="panel" id="pNext"></div></section>
+<div class="panel" id="pAll"></div><div class="panel" id="pMix"><h2>Where the time goes</h2><div id="mix"><canvas id="orb" role="img"></canvas><div id="mixInfo"></div></div></div><div class="panel" id="pLimit"></div><div class="panel" id="pDials"></div><div class="panel" id="pOpen"></div><div class="panel" id="pSteps"></div><div class="panel" id="pModels"><h2>Where the model work goes</h2><div id="models"><canvas id="orb2" role="img"></canvas><div id="modelInfo"></div></div></div><div class="panel" id="pNext"></div></section>
 <main id="board"></main>
 <div id="toast" role="status" hidden><span></span><button>Undo</button></div>
 <dialog id="dlg"><form id="pform"><h2 id="dlgTitle"></h2>
@@ -371,9 +381,9 @@ function limits(){
 }
 // The sphere: nodes are split between workspaces by the blend, so the leader's gradient covers most of it.
 // Sparks run along the links, and run faster in a workspace where Claude worked in the last 90 seconds.
-const orb=(()=>{
-  const cv=$("orb"),g=cv.getContext("2d"),N=132,still=matchMedia("(prefers-reduced-motion:reduce)"),css=getComputedStyle(document.documentElement),rgb=h=>[1,3,5].map(i=>parseInt(h.trim().slice(i,i+2),16));
-  const ramp=MAIN.map(w=>["1","","3"].map(k=>rgb(css.getPropertyValue("--"+key(w)+k)))),mixc=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),shade=(w,t)=>t<.5?mixc(ramp[w][0],ramp[w][1],t*2):mixc(ramp[w][1],ramp[w][2],t*2-1),ink=(c,a)=>`rgba(${c.map(Math.round)},${a})`;
+const makeOrb=(cv,start)=>{
+  const g=cv.getContext("2d"),N=132,still=matchMedia("(prefers-reduced-motion:reduce)"),css=getComputedStyle(document.documentElement),rgb=h=>[1,3,5].map(i=>parseInt(h.trim().slice(i,i+2),16));
+  let ramp=start;const mixc=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),shade=(w,t)=>t<.5?mixc(ramp[w][0],ramp[w][1],t*2):mixc(ramp[w][1],ramp[w][2],t*2-1),ink=(c,a)=>`rgba(${c.map(Math.round)},${a})`;
   let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
   const nodes=Array.from({length:N},(_,i)=>{const y=1-2*(i+.5)/N,r=Math.sqrt(1-y*y),a=i*2.39996+rnd()*.35;return{v:[r*Math.cos(a),y,r*Math.sin(a)],ph:rnd()*6.28,size:.6+rnd()*rnd()*2.2,ws:0,c:null}});
   const near=(a,b)=>a.v[0]*b.v[0]+a.v[1]*b.v[1]+a.v[2]*b.v[2],links=[];
@@ -381,9 +391,9 @@ const orb=(()=>{
   for(let k=0;k<26;k++)links.push([Math.floor(rnd()*N),Math.floor(rnd()*N),-.55]);   // strands through the middle
   const hoops=Array.from({length:11},()=>({x:rnd()*.9-.45,z:rnd()*6.28,ph:rnd()*6.28,s:.5+rnd(),r:1.03+rnd()*.13,w:0})),sparks=Array.from({length:20},()=>({l:0,t:1,v:0}));
   let lead=0,live=[],ready=false,last=0,seen=true;
-  function aim(share,on){
-    live=on;lead=share.indexOf(Math.max(...share));const t=sum(share,x=>x**1.6);share=share.map(x=>x**1.6/t);   // leans towards the leader; the table has the exact split
-    const order=[lead,...MAIN.map((_,i)=>i).filter(i=>i!==lead).sort((a,b)=>share[b]-share[a])],axis=[.5,.72,-.48];
+  function aim(share,on,colours,lean=1.6){
+    if(colours)ramp=colours;live=on;lead=share.indexOf(Math.max(...share));const t=sum(share,x=>x**lean);share=share.map(x=>x**lean/t);   // leans towards the leader; the table has the exact split
+    const order=[lead,...share.map((_,i)=>i).filter(i=>i!==lead).sort((a,b)=>share[b]-share[a])],axis=[.5,.72,-.48];
     const pick=(k,n)=>{let f=(k+.5)/n;for(const w of order){if(f<share[w])return w;f-=share[w]}return lead};
     [...nodes].sort((a,b)=>near({v:axis},b)-near({v:axis},a)).forEach((n,k)=>{n.ws=pick(k,N)});hoops.forEach((h,k)=>h.w=pick(k,hoops.length));
     if(!ready||still.matches){ready=true;nodes.forEach(n=>n.c=shade(n.ws,(1-n.v[1])/2));draw(still.matches?4000:performance.now())}
@@ -413,8 +423,35 @@ const orb=(()=>{
   const loop=ms=>{requestAnimationFrame(loop);if(ready&&seen&&!still.matches&&ms-last>30){last=ms;draw(ms)}};requestAnimationFrame(loop);
   new ResizeObserver(()=>{if(ready)draw(still.matches?4000:performance.now())}).observe(cv);
   return{aim};
-})();
-const watch=async()=>{try{const r=await fetch("/usage",{cache:"no-store"});if(!r.ok)throw 0;use=await r.json()}catch{}mix();limits()};
+},cssRgb=h=>[1,3,5].map(i=>parseInt(h.trim().slice(i,i+2),16)),root=getComputedStyle(document.documentElement);
+const orb=makeOrb($("orb"),MAIN.map(w=>["1","","3"].map(k=>cssRgb(root.getPropertyValue("--"+key(w)+k)))));
+// Where the model work goes: every Claude model and version, plus calls Claude made to local models and to remote model services named in config.json.
+// Blended like the time sphere: calls 40%, time spent 40%, tokens 20% (only Claude reports tokens).
+const FAMILY={claude:["Claude",["#ffc27a","#ff8a0a","#b84a00"]],local:["On this Mac",["#9ff5cf","#3cc79a","#137a5a"]],remote:["Remote services",["#ddd0ff","#a184f5","#5b3fb0"]]};
+const MODEL_WEIGHTS=[["calls",.4],["secs",.4],["tokens",.2]],orb2=makeOrb($("orb2"),[]);
+const dur=s=>s<60?Math.round(s)+"s":span(s);
+function models(){
+  const ms=use?.models||[],box=$("modelInfo");
+  if(!ms.length){orb2.aim([1],[false],[FAMILY.claude[1].map(cssRgb)]);return box.replaceChildren(el("p",{className:"note"},use?"No model calls found yet":"Model use isn't available yet"))}
+  const used=MODEL_WEIGHTS.filter(([k])=>sum(ms,m=>m[k])>0),all=sum(used,x=>x[1]);
+  const share=ms.map(m=>sum(used,([k,w])=>w*m[k]/sum(ms,x=>x[k]))/all),seen={};
+  const colour=ms.map(m=>{const k=seen[m.family]=(seen[m.family]??-1)+1,base=FAMILY[m.family][1].map(cssRgb),t=[0,-.28,.3,-.5,.5][k%5],to=t<0?[0,0,0]:[255,255,255];
+    return base.map(c=>c.map((v,i)=>v+(to[i]-v)*Math.abs(t)))});
+  const floor=share.map(x=>Math.max(x,.04)),f=sum(floor,x=>x);orb2.aim(floor.map(x=>x/f),ms.map(()=>false),colour,1);   // every model keeps a few nodes, so small ones still show
+  const lead=share.indexOf(Math.max(...share)),whole=x=>x>=.01||!x?Math.round(x*100)+"%":"<1%",hex=c=>"#"+c.map(v=>Math.round(v).toString(16).padStart(2,"0")).join("");
+  const local=ms.filter(m=>m.family==="local"),remote=ms.filter(m=>m.family==="remote"),n=a=>sum(a,m=>m.calls);
+  $("orb2").setAttribute("aria-label",`${ms[lead].name} leads with ${whole(share[lead])}. `+ms.map((m,i)=>m.name+" "+whole(share[i])).join(", "));
+  const rows=[];let fam=null;
+  ms.forEach((m,i)=>{if(m.family!==fam){fam=m.family;rows.push(el("tr",{className:"fam"},el("th",{colSpan:5},FAMILY[fam][0])))}
+    rows.push(el("tr",{title:`${m.name}: ${m.calls} ${m.family==="claude"?"replies":"calls"}, ${dur(m.secs)}`+(m.tokens?`, ${short(m.tokens)} tokens`:"")},
+      el("th",{scope:"row"},el("span",{className:"sw",style:`--c:${hex(colour[i][1])};--c1:${hex(colour[i][0])};--c3:${hex(colour[i][2])}`}),m.name),
+      el("td",{},String(m.calls)),el("td",{},dur(m.secs)),el("td",{},m.tokens?short(m.tokens):"–"),el("td",{},whole(share[i]))))});
+  box.replaceChildren(el("p",{className:"lead"},`${ms[lead].name} leads with ${whole(share[lead])}`),
+    el("p",{className:"note sub"},`Local models: ${n(local)} calls`+(remote.length?`. Remote: ${n(remote)} calls`:"")),
+    el("table",{},el("thead",{},el("tr",{},el("th",{scope:"col"},"Model"),el("th",{scope:"col",title:"Replies for Claude models, calls for the others"},"Calls"),el("th",{scope:"col",title:"Time spent writing replies, or waiting for a local model's answer"},"Time"),el("th",{scope:"col"},"Tokens"),el("th",{scope:"col",title:"Calls 40%, time 40%, tokens 20%"},"Blend"))),el("tbody",{},...rows)),
+    el("p",{className:"note",style:"margin-top:8px;font-size:13px",title:"Local calls are the ones Claude made: MCP tools, and image, music and Ollama programs started from its shell. Your own use outside Claude isn't counted."},`Last ${use.days} days, all workspaces`));
+}
+const watch=async()=>{try{const r=await fetch("/usage",{cache:"no-store"});if(!r.ok)throw 0;use=await r.json()}catch{}mix();limits();models()};
 function card(p,q){
   const done=p.steps.filter(t=>t.done).length,open=p.steps.filter(t=>!t.done),next=p.status==="done"?null:open[0];
   const hit=t=>!q||(p.name+" "+(p.note||"")).toLowerCase().includes(q)||t.text.toLowerCase().includes(q);
@@ -439,7 +476,12 @@ function render(){
   for(const ws of WORKSPACES){
     const ps=doc.projects.filter(p=>(WORKSPACES.includes(p.workspace)?p.workspace:"Other")===ws&&(p.status!=="done"||$("showDone").checked)
       &&(!q||(p.name+" "+(p.note||"")+" "+p.steps.map(t=>t.text).join(" ")).toLowerCase().includes(q)));
-    if(!ps.length)continue;
+    if(!ps.length){   // keep every configured workspace on the board, even with nothing open in it
+      if(q||ws==="Other")continue;
+      cols.push(el("section",{style:tint(ws)},el("h2",{},el("span",{className:"sw"}),ws,el("span",{},"0 open")),
+        el("p",{className:"note"},doc.projects.some(p=>wsOf(p)===ws)?"Everything here is finished. Tick Show done to see it.":"No projects yet. Use Add project to start one.")));
+      continue;
+    }
     const n=ps.reduce((s,p)=>s+p.steps.filter(t=>!t.done).length,0),bh=BILL.includes(ws)?sum(ps.filter(p=>p.billing==="billable"),p=>Number.isFinite(p.billedHours)?p.billedHours:0):0;
     cols.push(el("section",{style:tint(ws)},el("h2",{},el("span",{className:"sw"}),ws,el("span",{},n+" open"+(bh?" · "+hrs(bh)+" billed":""))),...ps.map(p=>card(p,q))));
   }
