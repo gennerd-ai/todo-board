@@ -399,7 +399,7 @@ const makeOrb=(cv,start)=>{
     if(!ready||still.matches){ready=true;nodes.forEach(n=>n.c=shade(n.ws,(1-n.v[1])/2));draw(still.matches?4000:performance.now())}
   }
   function draw(ms){
-    const box=cv.clientWidth,k=Math.min(2,devicePixelRatio||1);if(!box)return;if(cv.width!==Math.round(box*k))cv.width=cv.height=Math.round(box*k);
+    const box=cv.clientWidth,k=Math.min(2,devicePixelRatio||1);if(!box)return;const px=Math.round(box*k);if(cv.width!==px||cv.height!==px)cv.width=cv.height=px;
     const t=ms/1000,beat=Math.sin(t*1.15),R=box*.375*(1+.028*beat),cx=box/2,cos=Math.cos,sin=Math.sin,ry=t*.07,rx=.32+.08*sin(t*.11);
     g.setTransform(k,0,0,k,0,0);g.globalCompositeOperation="source-over";g.clearRect(0,0,box,box);g.globalCompositeOperation="lighter";g.lineCap="round";
     const put=([x,y,z],s=1)=>{const X=x*cos(ry)+z*sin(ry),Z=z*cos(ry)-x*sin(ry),Y=y*cos(rx)-Z*sin(rx),D=y*sin(rx)+Z*cos(rx),f=s*R*(1+D*.13);return[cx+X*f,cx-Y*f,D]};
