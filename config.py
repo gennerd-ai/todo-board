@@ -5,7 +5,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 # light, main, deep: easy to tell apart, including for colour-blind readers. Give your own for a 4th workspace onwards.
 COLORS = [["#ff7a52", "#cf2410", "#7d1004"], ["#ffa836", "#ff8a0a", "#c24400"], ["#86c5fa", "#4a94d4", "#1c5488"]]   # ember, amber, blue steel
-OTHER = {"name": "Other", "colors": ["#b5aca1", "#766e65", "#443f3a"], "folder": None}   # projects with no known workspace
+OTHER = {"name": "Other", "colors": ["#b5aca1", "#766e65", "#443f3a"], "folder": None, "billing": False}   # projects with no known workspace
 
 
 def parse(raw):
@@ -19,7 +19,9 @@ def parse(raw):
         if not (isinstance(colors, list) and len(colors) == 3
                 and all(isinstance(c, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", c) for c in colors)):
             raise ValueError(f"{name} needs \"colors\": three values like #1fa3cf (light, main, deep)")
-        out.append({"name": name, "colors": colors, "folder": w.get("folder")})
+        if not isinstance(w.get("billing", False), bool):
+            raise ValueError(f"{name}: \"billing\" is true or false")
+        out.append({"name": name, "colors": colors, "folder": w.get("folder"), "billing": w.get("billing", False)})
     return out
 
 
@@ -50,3 +52,4 @@ def load():
 
 WORKSPACES, SHARE = load()
 NAMES = [w["name"] for w in WORKSPACES]
+BILLING = [w["name"] for w in WORKSPACES if w["billing"]]   # workspaces whose projects are billable or not

@@ -26,7 +26,15 @@ ap.add_argument("--session-percent", type=percent, help="how complete this sessi
 ap.add_argument("--session-id", default=os.environ.get("CLAUDE_CODE_SESSION_ID"),
                 help="defaults to the current Claude Code session")
 ap.add_argument("--note", default="", help="one line: where it stopped")
+ap.add_argument("--billing", choices=["billable", "non-billable"],
+                help="billable or not; only in workspaces with \"billing\": true in config.json")
+ap.add_argument("--client", help="client name for a billable project (no addresses or contact details)")
+ap.add_argument("--billed-hours", type=float, help="the project's total billed hours so far")
 a = ap.parse_args()
+if (a.billing or a.client or a.billed_hours is not None) and a.workspace not in config.BILLING:
+    ap.error(a.workspace + " doesn't track billing")
+if a.billed_hours is not None and not 0 <= a.billed_hours < 100000:
+    ap.error("--billed-hours must be 0 or more")
 
 with server.lock():
     doc = json.loads(server.read()[0])
@@ -35,8 +43,9 @@ with server.lock():
     if a.list:
         print(names)
         raise SystemExit
-    if not a.project or (a.project_percent is None and a.session_percent is None):
-        ap.error("give --project and at least one percentage")
+    billing = a.billing or a.client or a.billed_hours is not None
+    if not a.project or (a.project_percent is None and a.session_percent is None and not billing):
+        ap.error("give --project and at least one percentage (or a billing change)")
     if a.session_percent is not None and not (a.session and a.session_id):
         ap.error("--session-percent needs --session (and --session-id outside Claude Code)")
     want = a.project.strip().lower()
@@ -51,6 +60,15 @@ with server.lock():
     else:
         ap.error(("more than one project matches. " if hits else "no project matches (--new adds it). ") + names)
     at = datetime.now().strftime("%Y-%m-%d %H:%M")
+    if a.billing:
+        project["billing"] = a.billing
+        if a.billing == "non-billable":
+            project.pop("client", None)
+    if a.client:
+        project["client"] = a.client.strip()[:60]
+    if a.billed_hours is not None:
+        project["billedHours"] = round(a.billed_hours, 2)
+        project["billedAt"] = at
     if a.project_percent is not None:
         project.setdefault("estimates", []).append({"at": at, "percent": a.project_percent})
     if a.session_percent is not None:
@@ -65,4 +83,6 @@ with server.lock():
     server.write(doc)
 print("Logged on the board: " + project["name"]
       + (f", project {a.project_percent}%" if a.project_percent is not None else "")
-      + (f", session {a.session_percent}%" if a.session_percent is not None else ""))
+      + (f", session {a.session_percent}%" if a.session_percent is not None else "")
+      + (f", {project['billing']}" if a.billing else "")
+      + (f", {project['billedHours']} h billed" if a.billed_hours is not None else ""))

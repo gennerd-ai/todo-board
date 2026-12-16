@@ -37,6 +37,9 @@ article{scroll-margin-top:12px;margin-bottom:16px;padding-bottom:4px}
 .row{display:flex;gap:8px;align-items:center}
 h3{font-size:18px;margin:0;flex:1;font-weight:600}
 h3 button{padding:0;text-align:left;font-weight:600}
+.bill{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:6px;font-size:13px;color:var(--soft)}
+.pill{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:1px 7px;border-radius:999px;border:1px solid var(--c1);color:var(--c1);background:color-mix(in srgb,var(--c) 18%,transparent)}
+.bill .unset{color:var(--bad)}.dials small.pill{display:inline-block;margin-top:3px;font-size:10px;color:var(--c1)}
 .row select{font-size:14px;min-height:32px;padding:2px 6px}
 .dial{display:block;width:100%;height:auto}
 .dial{border-radius:50%;box-shadow:0 0 0 1px #000,0 0 0 2.5px #4c5c6a,0 0 0 3.5px #1c1a18,0 5px 16px #000c}
@@ -155,6 +158,8 @@ dialog::backdrop{background:#000b}dialog form{display:grid;gap:12px}dialog label
 <dialog id="dlg"><form id="pform"><h2 id="dlgTitle"></h2>
 <label>Name<input id="pname" required maxlength="80"></label>
 <label>Workspace<select id="pworkspace"></select></label>
+<div id="pbilling" hidden><label>Billing<select id="pbill"><option value="">Not set</option><option value="billable">Billable</option><option value="non-billable">Non-billable</option></select></label>
+<label>Client<input id="pclient" maxlength="60"></label></div>
 <label>Note<input id="pnote" maxlength="400"></label>
 <label>Estimated complete, %<input id="ppct" type="number" min="0" max="100" step="1" inputmode="numeric"></label>
 <div class="row"><button class="solid" id="psave">Save</button><button type="button" id="pcancel">Cancel</button>
@@ -265,6 +270,14 @@ function sessions(p){
 }
 const wsOf=p=>WORKSPACES.includes(p.workspace)?p.workspace:"Other",tint=w=>`--c:var(--${key(w)});--c1:var(--${key(w)}1);--c3:var(--${key(w)}3);--arc:url(#arc${key(w)})`,doneIn=p=>p.steps.filter(t=>t.done).length;
 const sum=(a,f)=>a.reduce((n,x)=>n+f(x),0);
+// Billable or not: shown only in workspaces with "billing": true in config.json.
+const BILL=CONFIG.filter(w=>w.billing).map(w=>w.name),billed=p=>BILL.includes(wsOf(p)),hrs=n=>(Math.round(n*10)/10).toFixed(1)+" h";
+function billing(p){
+  if(!billed(p))return null;
+  if(p.billing==="billable")return el("div",{className:"bill"},el("span",{className:"pill"},"Billable"),p.client?el("span",{},String(p.client)):null,
+    Number.isFinite(p.billedHours)?el("span",{title:"Billed hours logged so far"+(p.billedAt?", as of "+p.billedAt:"")},hrs(p.billedHours)+" billed"):el("span",{},"No hours logged yet"));
+  return el("div",{className:"bill"},p.billing==="non-billable"?el("span",{},"Non-billable"):el("span",{className:"unset"},"Billing not set"));
+}
 function go(p){   // finished projects are hidden by default, so show them first
   if(p.status==="done"&&!$("showDone").checked){$("showDone").checked=true;$("showDone").onchange()}
   if($("search").value){$("search").value="";render()}$("p-"+p.id)?.scrollIntoView({block:"start"});$("s-"+p.id)?.focus({preventScroll:true})}
@@ -309,7 +322,7 @@ function overview(){
     el("p",{title:"The average counts finished projects as 100%"},`${sum(all,doneIn)} of ${n} steps done`),el("p",{style:"margin-top:2px;font-size:13px"},"A slice per project, bright where done"));
   mix();
   $("pDials").replaceChildren(el("h2",{},"Estimated completion"),el("div",{className:"dials"},...shown.map(p=>el("button",{id:"o-"+p.id,className:p.status||"active",style:tint(wsOf(p)),title:"Go to "+p.name,onclick:()=>go(p)},
-    dial(p,p.name,"medium",isLive(p)),p.name,isLive(p)?"":el("small",{},STATUS[p.status]||"")))));
+    dial(p,p.name,"medium",isLive(p)),p.name,isLive(p)?"":el("small",{},STATUS[p.status]||""),billed(p)&&p.billing==="billable"?el("small",{className:"pill",title:"Billable"},"Billable"):null))));
   const most=Math.max(1,...shown.map(p=>p.steps.length));
   $("pSteps").replaceChildren(el("h2",{},"Steps done by project"),el("div",{className:"bars"},...shown.map(p=>{const k=doneIn(p);
     return el("div",{style:tint(wsOf(p)),title:`${p.name}: ${k} of ${p.steps.length} steps done`},el("span",{},p.name),el("div",{className:"stack",style:`--most:${most}`},...p.steps.map((t,i)=>el("i",{className:i<k?"on":""}))),el("b",{},`${k}/${p.steps.length}`))})));
@@ -413,7 +426,7 @@ function card(p,q){
   f.onsubmit=async e=>{e.preventDefault();const v=inp.value.trim();if(!v)return;inp.value="";
     await change(d=>proj(d,p.id)?.steps.push({id:uid(),text:v,done:false}));$("a-"+p.id)?.focus()};
   return el("article",{id:"p-"+p.id},el("div",{className:"top"},
-      el("div",{className:"row"},el("h3",{},VIEW?p.name:el("button",{title:"Edit project",onclick:()=>openDlg(p)},p.name)),sel),
+      el("div",{className:"row"},el("h3",{},VIEW?p.name:el("button",{title:"Edit project",onclick:()=>openDlg(p)},p.name)),sel),billing(p),
       estimate(p,el("p",{className:"note"},`${done} of ${p.steps.length} steps done`+(p.note?". "+p.note:"")),
         p.source?el("p",{className:"note"},"Source: "+p.source):"")),sessions(p),
     rows.length?el("ul",{},...rows.map(t=>stepRow(p,t,t===next))):el("p",{className:"empty"},"No open steps."),VIEW?null:f);
@@ -427,8 +440,8 @@ function render(){
     const ps=doc.projects.filter(p=>(WORKSPACES.includes(p.workspace)?p.workspace:"Other")===ws&&(p.status!=="done"||$("showDone").checked)
       &&(!q||(p.name+" "+(p.note||"")+" "+p.steps.map(t=>t.text).join(" ")).toLowerCase().includes(q)));
     if(!ps.length)continue;
-    const n=ps.reduce((s,p)=>s+p.steps.filter(t=>!t.done).length,0);
-    cols.push(el("section",{style:tint(ws)},el("h2",{},el("span",{className:"sw"}),ws,el("span",{},n+" open")),...ps.map(p=>card(p,q))));
+    const n=ps.reduce((s,p)=>s+p.steps.filter(t=>!t.done).length,0),bh=BILL.includes(ws)?sum(ps.filter(p=>p.billing==="billable"),p=>Number.isFinite(p.billedHours)?p.billedHours:0):0;
+    cols.push(el("section",{style:tint(ws)},el("h2",{},el("span",{className:"sw"}),ws,el("span",{},n+" open"+(bh?" · "+hrs(bh)+" billed":""))),...ps.map(p=>card(p,q))));
   }
   $("board").replaceChildren(...(cols.length?cols:[el("p",{},q?"Nothing matches that search.":"No projects yet. Use Add project to start.")]));
   for(const id in draft)if($(id))$(id).value=draft[id];
@@ -436,11 +449,14 @@ function render(){
   const live=doc.projects.filter(p=>p.status!=="done");
   $("count").textContent=`${live.length} projects, ${live.reduce((s,p)=>s+p.steps.filter(t=>!t.done).length,0)} open steps`;
 }
-function openDlg(p){dlgId=p?.id||null;$("dlgTitle").textContent=p?"Edit project":"Add project";$("pname").value=p?.name||"";$("pworkspace").value=p?(WORKSPACES.includes(p.workspace)?p.workspace:"Other"):MAIN.at(-1);$("pnote").value=p?.note||"";$("ppct").value=p?pct(p)??"":"";$("pdelete").hidden=!p;$("dlg").showModal()}
+function openDlg(p){dlgId=p?.id||null;$("dlgTitle").textContent=p?"Edit project":"Add project";$("pname").value=p?.name||"";$("pworkspace").value=p?(WORKSPACES.includes(p.workspace)?p.workspace:"Other"):MAIN.at(-1);$("pnote").value=p?.note||"";$("ppct").value=p?pct(p)??"":"";$("pbill").value=p?.billing||"";$("pclient").value=p?.client||"";billDlg();$("pdelete").hidden=!p;$("dlg").showModal()}
+function billDlg(){const on=BILL.includes($("pworkspace").value);$("pbilling").hidden=!on;$("pclient").disabled=$("pbill").value!=="billable"}
+$("pworkspace").onchange=billDlg;$("pbill").onchange=billDlg;
 if(VIEW){$("newProject").textContent="Sign out";$("newProject").onclick=async()=>{await fetch("/logout",{method:"POST"});location.reload()}}else $("newProject").onclick=()=>openDlg();$("pcancel").onclick=()=>$("dlg").close();
 $("pform").onsubmit=e=>{e.preventDefault();const id=dlgId,v={name:$("pname").value.trim(),workspace:$("pworkspace").value,note:$("pnote").value.trim()};if(!v.name)return;const n=$("ppct").value===""?null:Number($("ppct").value);$("dlg").close();
   const note=x=>{if(n!==null&&n!==pct(x))(x.estimates??=[]).push({at:now(),percent:n})};
-  change(d=>{const x=id&&proj(d,id);if(x){Object.assign(x,v);note(x)}else if(!id){const x={id:uid(),...v,status:"active",steps:[]};note(x);d.projects.push(x)}})};
+  const b=$("pbill").value,c=$("pclient").value.trim(),bill=x=>{if(!BILL.includes(x.workspace))return;if(b)x.billing=b;else delete x.billing;if(b==="billable"&&c)x.client=c;else delete x.client};
+  change(d=>{const x=id&&proj(d,id);if(x){Object.assign(x,v);note(x);bill(x)}else if(!id){const x={id:uid(),...v,status:"active",steps:[]};note(x);bill(x);d.projects.push(x)}})};
 $("pdelete").onclick=()=>{const id=dlgId;$("dlg").close();change(d=>{d.projects=d.projects.filter(p=>p.id!==id)},"Project deleted")};
 $("search").oninput=render;
 $("showDone").onchange=()=>{try{localStorage.showDone=$("showDone").checked?"1":"0"}catch{}render()};

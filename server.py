@@ -47,7 +47,7 @@ def write(doc):
 
 def page(view=False):
     """index.html with the workspaces filled in. "<" is escaped so a name can't end the script."""
-    rows = [{"name": w["name"], "colors": w["colors"]} for w in config.WORKSPACES + [config.OTHER]]
+    rows = [{"name": w["name"], "colors": w["colors"], "billing": w["billing"]} for w in config.WORKSPACES + [config.OTHER]]
     return (HERE / "index.html").read_text().replace(
         "/*WORKSPACES*/[]", json.dumps(rows).replace("<", "\\u003c"), 1).replace(
         "/*VIEW*/false", "true" if view else "false", 1).encode()

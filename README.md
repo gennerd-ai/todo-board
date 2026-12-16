@@ -24,6 +24,7 @@ Restart the board after changing `config.json` or any `.py` file. On a Mac, run 
 | `folder` | Its root folder, used to match Claude Code sessions. Leave it out to skip time and tokens |
 | `colors` | Optional: `[light, main, deep]`. Built in for the first three, which are tested for colour-blind readers; needed from the fourth on |
 | `share` | Optional view-only access from other devices. See below |
+| `billing` | Optional `true`: projects in this workspace are marked Billable or Non-billable, with client and billed hours (set by `log_estimate.py --billing/--client/--billed-hours` or the Edit dialog) |
 
 ## View it from other devices
 
@@ -58,7 +59,7 @@ Kept on your computer and ignored by git: `config.json`, `todo.json`, `todo.back
 
 Edit on the page or in the file; an open page shows file changes within 3 seconds. The first open step in a project is its next step.
 
-- Project: `id`, `name`, `workspace`, `status` (active, waiting, paused, done), `note`, `source`, `steps`, `estimates` (a list of `{at, percent}`; the last is current), `sessions`.
+- Project: `id`, `name`, `workspace`, `status` (active, waiting, paused, done), `note`, `source`, `steps`, `estimates` (a list of `{at, percent}`; the last is current), `sessions`. In a billing workspace also `billing` (billable, non-billable), `client`, `billedHours`, `billedAt`.
 - Step: `id` (unique), `text`, `done`, and optionally `due` (YYYY-MM-DD), `doneOn`, `suggested` (true when Claude proposed it).
 - Never put passwords, keys or tokens in it.
 
