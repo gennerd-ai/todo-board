@@ -83,6 +83,8 @@ The same kind of sphere, split by model instead of workspace. Each Claude model 
 
 A small orbiting dot-orb replaces a workspace's colour square while Claude has been active there in the last 90 seconds, and appears on a project's card while one of its linked Claude sessions is active (`usage.py` reports sessions active in the last 10 minutes). It is the "working" state of [Thinking orbs](https://libraries.dev/orbs) by Jakub Antalik, ported from React to plain canvas and slowed down. MIT License, Copyright (c) 2026 Jakub Antalik. With reduced motion turned on, it shows a still frame.
 
+A soft light also rides each dashboard panel's edge, after [Border beam](https://libraries.dev) by Jakub Antalik (MIT). Both stop when reduced motion is on.
+
 ## Keeping it current with Claude
 
 Claude can log progress for you. Add something like this to `~/.claude/CLAUDE.md`, with your own path:
