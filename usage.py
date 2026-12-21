@@ -28,6 +28,7 @@ _agent_msgs = set()   # ids of messages written by agents
 _calls = {}      # tool call id -> (when, "agents" | "skills", name)
 _replies = {}    # Claude message id -> [when, model, seconds spent writing it]
 _reply_lines = set()   # event ids already timed, so copied sessions count once
+_active = {}     # session id -> time of its latest event, agents included (for the "working" orbs)
 _local = {}      # tool call id -> [when, model, family, seconds until the answer came back]
 
 # Calls to models outside Claude: MCP tools by name, and programs started from the shell.
@@ -72,6 +73,8 @@ def _event(e, ws, state, side):
     if kind not in ("user", "assistant") or not isinstance(msg, dict) or "timestamp" not in e:
         return
     when = _stamp(e["timestamp"])
+    if e.get("sessionId"):
+        _active[e["sessionId"]] = max(_active.get(e["sessionId"], 0), when)
     gap = min(PAUSE, max(0, when - state[2])) if state[2] else 0   # time since the last line of this log, whoever wrote it
     state[2] = when
     if kind == "user" and isinstance(msg.get("content"), list):   # when a local model's answer came back
@@ -174,7 +177,9 @@ def summary():
             limits["tokensSince"] = sum(n for when, _, n in _tokens.values() if when > read_at)
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             limits = None
-        return {"days": DAYS, "first": first, "workspaces": out, "helpers": helpers, "limits": limits,
+        now = time.time()
+        active = {sid: last for sid, last in _active.items() if now - last < 600}   # sessions busy in the last 10 minutes
+        return {"days": DAYS, "first": first, "active": active, "workspaces": out, "helpers": helpers, "limits": limits,
                 "models": sorted(models.values(), key=lambda m: (["claude", "local", "remote"].index(m["family"]), -m["calls"]))}
 
 

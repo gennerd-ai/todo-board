@@ -79,6 +79,10 @@ The log format isn't a published interface, so a Claude Code update could change
 
 The same kind of sphere, split by model instead of workspace. Each Claude model and version is counted from its replies. Calls Claude made to other models are counted too: MCP tools for Ollama and any remote model services you list in `config.json` (`"remoteModels": {"server-name": "Label"}`), and `mflux-generate*`, `acestep-generate`, `ollama run` and Ollama HTTP calls started from Claude's shell (the program name and its `--model` only). The blend is calls 40%, time 40%, tokens 20%; only Claude reports tokens. Use of local models outside Claude isn't counted.
 
+## Working orbs
+
+A small orbiting dot-orb replaces a workspace's colour square while Claude has been active there in the last 90 seconds, and appears on a project's card while one of its linked Claude sessions is active (`usage.py` reports sessions active in the last 10 minutes). It is the "working" state of [Thinking orbs](https://libraries.dev/orbs) by Jakub Antalik, ported from React to plain canvas and slowed down. MIT License, Copyright (c) 2026 Jakub Antalik. With reduced motion turned on, it shows a still frame.
+
 ## Keeping it current with Claude
 
 Claude can log progress for you. Add something like this to `~/.claude/CLAUDE.md`, with your own path:

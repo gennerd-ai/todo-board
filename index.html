@@ -135,7 +135,8 @@ background:linear-gradient(90deg,var(--g4),var(--g2) 22%,var(--g0) 50%,var(--g2)
 .key{display:grid;grid-template-columns:12px 1fr auto;gap:4px 9px;align-items:center;font-size:14px}.sw{width:11px;height:11px;border-radius:2px;background:radial-gradient(color-mix(in srgb,var(--c1) 62%,#fff),var(--c1) 35%,var(--c) 85%);box-shadow:0 0 9px color-mix(in srgb,var(--c) 85%,#0000)}.key b{font-variant-numeric:tabular-nums}
 .next-row{display:grid;grid-template-columns:12px minmax(0,1fr);gap:0 10px;align-items:center;width:100%;padding:7px 10px;text-align:left;font-size:14px;line-height:1.3}
 .next-row .tag{grid-column:2;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-main h2{justify-content:flex-start;gap:10px}main h2 span:last-child{margin-left:auto}
+main h2{justify-content:flex-start;gap:10px}
+.think{width:18px;height:18px;flex:none;display:inline-block;vertical-align:-4px}#mixInfo .think{width:16px;height:16px;margin-right:4px;vertical-align:-3px}.row .think{width:20px;height:20px}main h2 span:last-child{margin-left:auto}
 #mix{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:6px 20px;align-items:center;flex:1}
 #orb{width:calc(100% + 24px);max-width:330px;margin:-14px -12px!important;aspect-ratio:1;display:block;margin:auto}
 #mixInfo .lead{font-size:19px;line-height:1.25;font-weight:600;margin:0 0 10px}
@@ -412,7 +413,7 @@ function mix(){
   const say=`${MAIN[lead]} leads with ${whole(share[lead])}`;$("orb").setAttribute("aria-label",say+". "+MAIN.map((w,i)=>w+" "+whole(share[i])).join(", "));
   const since=use?.first?new Date(use.first*1000).toLocaleDateString(undefined,{day:"numeric",month:"short"}):"";
   $("mixInfo").replaceChildren(el("p",{className:"lead"},say),el("div",{className:"mixbar"},...MAIN.map((w,i)=>share[i]?el("i",{style:tint(w)+`;flex:${share[i]}`,title:`${w}: ${whole(share[i])}`}):"")),
-    el("table",{},el("thead",{},el("tr",{},el("td",{}),...MAIN.map(w=>el("th",{scope:"col"},el("span",{className:"sw",style:tint(w)}),w)))),
+    el("table",{},el("thead",{},el("tr",{},el("td",{}),...MAIN.map(w=>el("th",{scope:"col",style:tint(w)},mark(busyWs(w),"Claude is working in "+w),w)))),
       el("tbody",{},...rows.map(r=>el("tr",{title:`Counts for ${whole(r.weight)} of the blend`},el("th",{scope:"row"},r.name),...r.values.map(v=>el("td",{},r.show(v)))))),
       el("tfoot",{},el("tr",{},el("th",{scope:"row"},"Blend"),...share.map(x=>el("td",{},whole(x)))))),
     el("p",{className:"note",style:"margin-top:8px;font-size:13px",title:"Your time is the gap before each message you send, up to 10 minutes. Tokens leave out cached text that was read again."},since?`Time and tokens since ${since}, up to ${use.days} days`:use?"No Claude sessions found for these folders":"Time and tokens aren't available yet"));
@@ -507,7 +508,44 @@ function models(){
     el("table",{},el("thead",{},el("tr",{},el("th",{scope:"col"},"Model"),el("th",{scope:"col",title:"Replies for Claude models, calls for the others"},"Calls"),el("th",{scope:"col",title:"Time spent writing replies, or waiting for a local model's answer"},"Time"),el("th",{scope:"col"},"Tokens"),el("th",{scope:"col",title:"Calls 40%, time 40%, tokens 20%"},"Blend"))),el("tbody",{},...rows)),
     el("p",{className:"note",style:"margin-top:8px;font-size:13px",title:"Local calls are the ones Claude made: MCP tools, and image, music and Ollama programs started from its shell. Your own use outside Claude isn't counted."},`Last ${use.days} days, all workspaces`));
 }
-const watch=async()=>{try{const r=await fetch("/usage",{cache:"no-store"});if(!r.ok)throw 0;use=await r.json()}catch{}mix();limits();models()};
+const watch=async()=>{try{const r=await fetch("/usage",{cache:"no-store"});if(!r.ok)throw 0;use=await r.json()}catch{}mix();limits();models();const on=WORKSPACES.filter(busyWs).join()+"|"+doc.projects.filter(busyProj).map(p=>p.id).join();if(on!==lastOn){lastOn=on;render()}};let lastOn="";
+// Thinking orb: a tiny "Claude is working" mark, shown for 90 seconds after the latest event in a workspace or a project's linked session.
+// The "working" (orbits) state of thinking-orbs by Jakub Antalik, libraries.dev, ported from React to plain canvas and slowed down.
+// MIT License, Copyright (c) 2026 Jakub Antalik: https://github.com/Jakubantalik/Libraries.dev/blob/main/LICENSE
+const LIVE=90,ORBS=new Set(),calm=matchMedia("(prefers-reduced-motion:reduce)");
+const busyWs=w=>!!use&&Date.now()/1000-(use.workspaces?.[w]?.last||0)<LIVE;
+const busyProj=p=>!!use&&(p.sessions||[]).some(x=>Date.now()/1000-(use.active?.[x.id]||0)<LIVE);
+const hashD=(a,b)=>{const h=Math.sin(a*12.9898+b*78.233)*43758.5453;return h-Math.floor(h)};
+const ORBITS=Array.from({length:6},(_,o)=>{   // the 20px tuning: 6 orbits, 20 ghost dots each, 3 particles
+  const h1=hashD(o,1.7),h2=hashD(o,5.2),h3=hashD(o,8.9),th=h1*2*Math.PI,phi=Math.acos(2*h2-1),nx=Math.sin(phi)*Math.cos(th),ny=Math.cos(phi),nz=Math.sin(phi)*Math.sin(th);
+  let ux=-ny,uy=nx;const ul=Math.max(1e-6,Math.hypot(ux,uy));ux/=ul;uy/=ul;
+  return{ro:.45+.52*h1,u:[ux,uy,0],v:[-nz*uy,nz*ux,nx*uy-ny*ux],speed:(.25+.55*h3)*(h3>.5?1:-1),h2}});
+function drawThinker(c,t){
+  const size=c.clientWidth,k=Math.min(2,devicePixelRatio||1),g=c.getContext("2d");if(!size)return;
+  if(c.width!==Math.round(size*k))c.width=c.height=Math.round(size*k);
+  const ink=getComputedStyle(c).getPropertyValue("--c1").trim()||"#ffffff",rgb=[1,3,5].map(i=>parseInt(ink.slice(i,i+2),16)),col=(w,a)=>`rgba(${rgb.map(v=>Math.round(v*(1-w)))},${a})`;
+  const R=size/2*.82,yaw=t*.12,sy=Math.sin(yaw),cy=Math.cos(yaw),st=Math.sin(.3),ct=Math.cos(.3),rs=(size/300)**.6,dots=[];
+  const put=(x,y,z)=>{const x1=x*cy+z*sy,z1=-x*sy+z*cy;return[size/2+x1*R,size/2-(y*ct-z1*st)*R,y*st+z1*ct]};
+  const at=(o,a)=>put(...[0,1,2].map(i=>(o.u[i]*Math.cos(a)+o.v[i]*Math.sin(a))*o.ro));
+  for(const o of ORBITS){
+    for(let n=0;n<20;n++){const[x,y,z]=at(o,n/20*2*Math.PI),d=(z/o.ro+1)/2;dots.push([x,y,z,2.16*rs,.55,.6*(.4+.6*d)])}
+    for(let m=0;m<3;m++){const[x,y,z]=at(o,t*o.speed+m/3*2*Math.PI+o.h2*6),d=(z/o.ro+1)/2;dots.push([x,y,z,(2.88+3.84*d)*rs,.3-.22*d,1])}
+  }
+  g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,size,size);
+  for(const[x,y,,r,w,a]of dots.sort((p,q)=>p[2]-q[2])){if(a<.02)continue;g.fillStyle=col(w,Math.min(1,a));g.beginPath();g.arc(x,y,Math.max(.3,r),0,7);g.fill()}
+}
+let orbClock=0;
+function spin(ms){   // one loop for every orb on the page, about 30 frames a second
+  if(ms-orbClock>33){orbClock=ms;for(const c of ORBS){if(!c.isConnected)ORBS.delete(c);else drawThinker(c,ms/1000*1.6)}}
+  if(ORBS.size&&!calm.matches)requestAnimationFrame(spin);
+}
+function thinker(label){
+  const c=el("canvas",{className:"think",role:"img",title:label,"aria-label":label});
+  if(!ORBS.size&&!calm.matches)requestAnimationFrame(spin);ORBS.add(c);
+  if(calm.matches)requestAnimationFrame(()=>drawThinker(c,.6*3.9));   // reduced motion: one still frame
+  return c;
+}
+const mark=(busy,label)=>busy?thinker(label):el("span",{className:"sw"});
 function card(p,q){
   const done=p.steps.filter(t=>t.done).length,open=p.steps.filter(t=>!t.done),next=p.status==="done"?null:open[0];
   const hit=t=>!q||(p.name+" "+(p.note||"")).toLowerCase().includes(q)||t.text.toLowerCase().includes(q);
@@ -519,7 +557,7 @@ function card(p,q){
   f.onsubmit=async e=>{e.preventDefault();const v=inp.value.trim();if(!v)return;inp.value="";
     await change(d=>proj(d,p.id)?.steps.push({id:uid(),text:v,done:false}));$("a-"+p.id)?.focus()};
   return el("article",{id:"p-"+p.id},el("div",{className:"top"},
-      el("div",{className:"row"},el("h3",{},VIEW?p.name:el("button",{title:"Edit project",onclick:()=>openDlg(p)},p.name)),sel),billing(p),
+      el("div",{className:"row"},el("h3",{},VIEW?p.name:el("button",{title:"Edit project",onclick:()=>openDlg(p)},p.name)),busyProj(p)?thinker("Claude is working on this project"):null,sel),billing(p),
       estimate(p,el("p",{className:"note"},`${done} of ${p.steps.length} steps done`+(p.note?". "+p.note:"")),
         p.source?el("p",{className:"note"},"Source: "+p.source):"")),sessions(p),
     rows.length?el("ul",{},...rows.map(t=>stepRow(p,t,t===next))):el("p",{className:"empty"},"No open steps."),VIEW?null:f);
@@ -534,12 +572,12 @@ function render(){
       &&(!q||(p.name+" "+(p.note||"")+" "+p.steps.map(t=>t.text).join(" ")).toLowerCase().includes(q)));
     if(!ps.length){   // keep every configured workspace on the board, even with nothing open in it
       if(q||ws==="Other")continue;
-      cols.push(el("section",{style:tint(ws)},el("h2",{},el("span",{className:"sw"}),ws,el("span",{},"0 open")),
+      cols.push(el("section",{style:tint(ws)},el("h2",{},mark(busyWs(ws),"Claude is working in "+ws),ws,el("span",{},"0 open")),
         el("p",{className:"note"},doc.projects.some(p=>wsOf(p)===ws)?"Everything here is finished. Tick Show done to see it.":"No projects yet. Use Add project to start one.")));
       continue;
     }
     const n=ps.reduce((s,p)=>s+p.steps.filter(t=>!t.done).length,0),bh=BILL.includes(ws)?sum(ps.filter(p=>p.billing==="billable"),p=>Number.isFinite(p.billedHours)?p.billedHours:0):0;
-    cols.push(el("section",{style:tint(ws)},el("h2",{},el("span",{className:"sw"}),ws,el("span",{},n+" open"+(bh?" · "+hrs(bh)+" billed":""))),...ps.map(p=>card(p,q))));
+    cols.push(el("section",{style:tint(ws)},el("h2",{},mark(busyWs(ws),"Claude is working in "+ws),ws,el("span",{},n+" open"+(bh?" · "+hrs(bh)+" billed":""))),...ps.map(p=>card(p,q))));
   }
   $("board").replaceChildren(...(cols.length?cols:[el("p",{},q?"Nothing matches that search.":"No projects yet. Use Add project to start.")]));
   for(const id in draft)if($(id))$(id).value=draft[id];
